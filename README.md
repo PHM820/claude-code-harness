@@ -60,6 +60,8 @@ Flutter, Android(Gradle), Node.js, Python, 정적 웹(html/js)은 실측까지 �
 `verify.cmd`/`smoke.cmd`의 종료 코드로 작업자 결과를 판정하는 관리자-작업자 위임 파이프라인.
 필수 의존은 아니며, 없어도 delegate 쪽은 자체 폴백으로 동작한다.
 
+[phm-planning](https://github.com/PHM820/planning-skill) — 설치돼 있으면 실행 중 기획 수준 문제(핵심 가정 반증 등)에서 에이전트가 스스로 재기획(`revise`)을 호출하도록 프로젝트 CLAUDE.md 템플릿이 안내한다. 없어도 하네스는 그대로 동작한다.
+
 ## 라이선스
 
 MIT
