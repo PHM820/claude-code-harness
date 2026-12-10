@@ -27,15 +27,21 @@ AI 코딩 에이전트가 스스로 "완료했다"고 보고하는 것과, 실�
 - **`.claude/smoke.cmd`** — 실제로 앱/서버가 켜지는지 확인하는 런타임 스모크 스크립트를 생성·실행
 - **첫 커밋** — 이번에 git init한 경우, 위 결과물을 되돌리기 기준점으로 커밋
 
-## 설치
+## 설치 (Windows, 2분)
 
-```bash
-# ~/.claude/skills/harness/ 로 복사 (Windows: %USERPROFILE%\.claude\skills\harness\)
+준비물: Claude Code, git. PowerShell에 한 줄씩 붙여넣는다:
+
+```powershell
 git clone https://github.com/PHM820/claude-code-harness.git
-cp -r claude-code-harness/skills/harness ~/.claude/skills/harness
+cd claude-code-harness
+robocopy skills\harness "$env:USERPROFILE\.claude\skills\harness" /MIR
 ```
 
-설치 후 Claude Code에서 `/harness` (점검 후 자동 설치) 또는 `/harness check` (점검만) 실행.
+- robocopy가 종료 코드 1을 내도 정상이다(0~7은 성공).
+- Claude Code를 새로 열고 `/harness`가 목록에 뜨면 끝이다.
+- 쓰는 법: 프로젝트 폴더에서 Claude Code를 열고 `/harness`(점검 후 자동 설치) 또는 `/harness check`(점검만).
+- 업데이트: `git pull` 후 `robocopy` 줄만 다시 실행한다.
+- (bash 환경이면 `cp -r skills/harness ~/.claude/skills/harness`도 된다.)
 
 **반드시 위 경로(`~/.claude/skills/harness/`)에 폴더 이름을 `harness` 그대로 설치해야 한다.**
 스모크 스크립트를 부르는 절대경로(`%USERPROFILE%\.claude\skills\harness\smoke\...`)가
