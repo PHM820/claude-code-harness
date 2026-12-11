@@ -48,6 +48,37 @@ robocopy skills\harness "$env:USERPROFILE\.claude\skills\harness" /MIR
 `SKILL.md`에 하드코딩돼 있어, 다른 이름이나 경로로 설치하면 스모크 테스트가 스크립트를 찾지
 못한다.
 
+## 검증 훅 (선택)
+
+`hooks/verify_gate.py`는 Claude Code의 Stop 훅이다. 코드를 고친 뒤 `.claude\verify.cmd`가 통과한 기록이 없으면
+턴을 끝내기 전에 한 번 막는다. `verify.cmd`가 없는 프로젝트에서는 아무것도 하지 않고, 훅 자체에 오류가 나면 통과시킨다.
+전역 설정이라 켜면 모든 프로젝트에 적용된다. Python 3가 필요하다.
+
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\hooks"
+```
+
+```powershell
+Copy-Item hooks\verify_gate.py "$env:USERPROFILE\.claude\hooks\"
+```
+
+그다음 `~/.claude/settings.json`의 `hooks.Stop`에 아래 항목을 더한다(`<사용자>`는 본인 폴더 이름. 기존 `hooks`가
+있으면 덮어쓰지 말고 `Stop` 배열에 합친다).
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "python \"C:/Users/<사용자>/.claude/hooks/verify_gate.py\"", "timeout": 10 } ] }
+    ]
+  }
+}
+```
+
+- 시험: `python hooks\test_verify_gate.py hooks\verify_gate.py` (1분쯤 걸린다)
+- 한계: `python`·`node` 스크립트나 외부 도구가 고친 파일은 알아채지 못한다. 파이프 등으로 종료 코드가 가려지면
+  출력의 `VERIFY OK`·`PASS` 줄을 믿는다.
+
 ## 요구사항
 
 - **Windows 전용이다.** `verify.cmd`/`smoke.cmd`는 Windows 배치 파일이고, 스모크 스크립트는 PowerShell로 작성돼 있다. macOS/Linux 지원은 없다.
