@@ -9,14 +9,14 @@ argument-hint: [check = 점검만 | 비우면 점검 후 설치]
 목적: AI(관리자·작업자·밤모드)가 사람 없이 일해도 결과를 **기계적으로 검증**하고, **길을 잃지 않게** 하는 최소 환경을 갖춘다.
 원칙: 혼자 하는 작은 프로젝트 기준의 **가벼운 하네스**만. 전용 린트 규칙·아키텍처 계층 강제 같은 무거운 장치는 만들지 않는다.
 
-입력: $ARGUMENTS (`check`면 점검 표만 보여주고 아무것도 만들지 않는다)
+입력: $ARGUMENTS (`check`면 점검 표만 보여주고 아무것도 만들지 않는다. git 초기화·커밋·패키지 설치(`npm ci`)도 하지 않는다)
 
 ---
 
 ## 1. 대상과 종류 판별
 
 - 대상: 현재 작업 폴더 (프로젝트 루트).
-- **여러 저장소가 든 폴더**(현재 폴더엔 `.git`이 없고 하위 폴더들에 `.git`이 있음, 예: 앱·서버가 각각 별도 저장소인 모노레포형 폴더):
+- **여러 저장소가 든 폴더**(현재 폴더가 git 저장소 안이 아니고(`git rev-parse --is-inside-work-tree` 실패) 하위 폴더들에 `.git`이 있음, 예: 앱·서버가 각각 별도 저장소인 모노레포형 폴더):
   - 루트에는 **git init을 하지 않는다** (하위 저장소를 삼켜 버림). 루트엔 CLAUDE_MAP.md(하위 프로젝트 목록)만.
   - 하위 저장소 **각각을 대상으로** 2~5장을 적용하고, 보고 표도 하위별로 나눈다.
   - 보고서 끝에 권고: "작업할 때는 하위 폴더(예: `프로젝트명\서버-폴더`)에서 세션을 여는 게 좋습니다 — verify·커밋·/delegate가 그 저장소 기준으로 돕니다."
@@ -28,12 +28,13 @@ argument-hint: [check = 점검만 | 비우면 점검 후 설치]
 
 | 항목 | 확인 방법 |
 |---|---|
-| git | `.git` 존재, `git status`로 커밋 안 된 변경 수 |
+| git | `git rev-parse --is-inside-work-tree`로 저장소 여부 확인(상위 폴더가 저장소면 새로 init 하지 않음), `git status`로 커밋 안 된 변경 수 |
 | .gitignore | 존재 여부, 스택에 맞는 기본 항목(build, node_modules, .env 등) 포함 여부 |
 | CLAUDE_MAP.md | 존재 여부, 적힌 경로가 실제로 있는지 3~5개 표본 확인 |
 | 프로젝트 CLAUDE.md | 존재 여부 (있으면 내용은 건드리지 않는다) |
 | .claude/verify.cmd | 존재 여부. 있으면 1회 실행해 통과/실패 확인 |
 | 테스트 | 테스트 폴더·파일 존재 여부 |
+| 기획 문서 | `docs/phm-planning/*/PLAN.md` 존재 여부 (있으면 상태 확인만, 만들지 않는다) |
 | 스택 | pubspec.yaml / build.gradle(.kts) / package.json / requirements.txt·pyproject.toml / 정적 html / Unity 등 |
 
 ## 3. 설치 규칙
@@ -42,14 +43,14 @@ argument-hint: [check = 점검만 | 비우면 점검 후 설치]
 
 | 항목 | 새 프로젝트 | 기존 프로젝트 |
 |---|---|---|
-| `git init` + `.gitignore` | **자동** | **자동** (단, 여러 저장소 폴더의 루트는 제외 — 1장) |
+| `git init` + `.gitignore` | **자동** (저장소 밖일 때만 init) | **자동** (단, 여러 저장소 폴더의 루트는 제외 — 1장. `git rev-parse --is-inside-work-tree`가 성공하면 init 안 함) |
 | CLAUDE_MAP.md | 자동 (전역 규칙) | 없으면 자동 (전역 규칙이 이미 요구함) |
 | 프로젝트 CLAUDE.md | 자동 (4장 템플릿) | 없으면 **자동** (있으면 절대 덮어쓰지 않음) |
 | `.claude/verify.cmd` | 스택이 정해지면 자동 | 자동 생성 후 1회 실행 → 결과 보고. 1회 실행이 **3(패키지 설치 안 됨)**이면: lock 파일(`package-lock.json`)이 있으면 **자동으로 `npm ci`**(적힌 버전 그대로 설치, 새 패키지 추가 없음) 후 다시 실행. lock 파일이 없으면 설치하지 않고 "준비 안 됨"으로 보고 |
 | `.claude/smoke.cmd` (4-4) | 스택이 정해지면 자동 | 자동 생성 후 1회 실행 → 결과 보고 (건너뜀 3도 정상 보고). **"필요할 때 추가"로 미루지 않는다** — 4-4 표에서 "만들지 않음"인 스택만 예외이고, 그때도 보고 표에 사유를 적는다 |
 | `.git/info/exclude`에 `.dlg/`, `.claude/worktrees/` | 해당 없음 (.gitignore에 넣음) | 기존 .gitignore가 이 둘을 무시하지 않으면 **자동 추가** (`git check-ignore -q .dlg/x`로 확인). 사용자 파일은 안 바뀜 |
 | 첫 커밋 | 자동: `chore: harness 초기 설정` | 이번에 git init한 경우만 **자동** (되돌리기 기준점). 이미 git이던 저장소에는 커밋하지 않음. 커밋 전 `git status`로 민감 파일(.env, .secrets*, *.keystore, *.jks, *.db) 제외 확인 |
-| `docs/decisions.md` | 자동 (빈 표) | 하지 않음 |
+| `docs/decisions.md` | 자동 (빈 표) | 없으면 **자동** (빈 표, 있으면 덮어쓰지 않음) |
 
 **여전히 묻는 것 (이것만):**
 1. lock 파일 없이 패키지를 새로 설치해야 하는 경우 (버전이 정해지지 않아 결과가 달라질 수 있음)
@@ -70,6 +71,7 @@ argument-hint: [check = 점검만 | 비우면 점검 후 설치]
 - 프로젝트 안의 실행 파일은 **`.\gradlew.bat`처럼 `.\`를 붙인다.** Claude Code는 `NoDefaultCurrentDirectoryInExePath=1`을 켜 두어 cmd가 현재 폴더를 찾지 않는다 (실측: `gradlew.bat`은 실패, `.\gradlew.bat`은 성공).
 - 실패하면 0이 아닌 종료 코드: 각 줄 끝에 `|| exit /b 1`.
 - 테스트가 아직 없으면 빌드·정적 분석까지만 넣고 `REM TODO: add tests`.
+- 모든 verify.cmd·smoke.cmd는 `@echo off` 다음 줄에 `cd /d "%~dp0.." || exit /b 1`을 둬서 어느 폴더에서 불려도 프로젝트 루트 기준으로 돈다. Android 자바 줄 등 아래 본문은 이 줄 다음에 놓는다.
 
 스택별 기본 명령 (아래 6갈래는 실측까지 끝낸 **검증된 빠른 경로**. 이 표에 스택이 없으면 바로 다음 항목의 일반 규칙을 따른다):
 
@@ -78,8 +80,8 @@ argument-hint: [check = 점검만 | 비우면 점검 후 설치]
 | Flutter | `call flutter analyze \|\| exit /b 1` / `call flutter test \|\| exit /b 1` |
 | Android (Gradle) | (자바 지정 줄, 아래) + `call .\gradlew.bat assembleDebug testDebugUnitTest \|\| exit /b 1` |
 | Node | package.json의 scripts를 보고: 진짜 `test`가 있으면 `call npm test` (npm 기본값 `echo "Error: no test specified" && exit 1`은 **없는 것으로** 본다). 없으면 `lint`와 `build`를 있는 것 모두 차례로 (`call npm run lint \|\| exit /b 1` 등). scripts가 비어 있고 하위 폴더 package.json에 있으면 그쪽을 `pushd`로 |
-| Python | 가상환경(`.venv`·`venv`)이 있으면 그 안의 `Scripts\python.exe`를 쓴다. tests 있으면 `python -m pytest -q \|\| exit /b 1`, 없으면 `python -m compileall -q -x "(venv\|\.venv\|node_modules)" . \|\| exit /b 1` |
-| 정적 웹 (html/js만) | 자동 검사 없음 → `echo NO AUTOMATED CHECKS - verify in browser` 후 `exit /b 0`, 보고서에 "브라우저 확인 필요"로 표시 |
+| Python | 가상환경(`.venv`·`venv`)이 있으면 그 안의 `Scripts\python.exe`를 쓴다. 가상환경이 없는데 python도 없으면 `where python >nul 2>&1 \|\| exit /b 3`. tests 있으면 `python -c "import pytest" \|\| exit /b 3`(pytest 미설치) 후 `python -m pytest -q \|\| exit /b 1`, 없으면 `python -m compileall -q -x "(venv\|\.venv\|node_modules)" . \|\| exit /b 1` |
+| 정적 웹 (html/js만) | 자동 검사 없음 → `echo SKIPPED: NO AUTOMATED CHECKS - verify in browser` 후 `exit /b 3`, 보고서에 "브라우저 확인 필요"로 표시 |
 | Unity / Godot / 기타 엔진 | 만들지 않고 "수동 확인 필요"로 보고 (Godot 표지: `project.godot`, Unity 표지: `ProjectSettings/`) |
 | 하위 프로젝트 여러 개 | 루트 verify.cmd가 각 하위로 `pushd`/`popd` 하며 차례로 실행 |
 
@@ -102,6 +104,7 @@ if errorlevel 3 (echo SKIPPED: packages not installed - run npm install & exit /
 예시 (Flutter):
 ```bat
 @echo off
+cd /d "%~dp0.." || exit /b 1
 REM Project health check - run by /delegate judge and before reporting work as done.
 call flutter analyze || exit /b 1
 call flutter test || exit /b 1
@@ -117,7 +120,8 @@ echo VERIFY OK
 ## 먼저 볼 것
 - 기능별 파일 지도: `CLAUDE_MAP.md`
 - 검증: `.claude/verify.cmd` (작업 완료 보고 전에 실행)
-- 결정 기록: `docs/decisions.md`
+- 기획 문서(있으면): `docs/phm-planning/*/PLAN.md` — 목적·필수 요구의 원본 (새로 만들거나 크게 바꿀 땐 `/phm-planning`)
+- 결정 기록: `docs/decisions.md` (결정이 나면 그 자리에서 한 줄 추가, 재개·압축 뒤 먼저 읽기)
 
 ## 실행 방법
 - <앱/서버 실행 명령>
@@ -164,6 +168,7 @@ verify.cmd(빌드·테스트)는 "코드가 맞는가", smoke는 "**실제로 �
 smoke.cmd 예시 (Android):
 ```bat
 @echo off
+cd /d "%~dp0.." || exit /b 1
 REM Runtime smoke check. Exit: 0 ok, 1 fail, 3 skipped (no device / port busy)
 call .\gradlew.bat assembleDebug || exit /b 1
 powershell -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.claude\skills\harness\smoke\android.ps1" -Package com.example.app -Apk "app\build\outputs\apk\debug\app-debug.apk"
